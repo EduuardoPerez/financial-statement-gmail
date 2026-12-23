@@ -13,6 +13,7 @@ dependencies = []
 
 [project.optional-dependencies]
 gmail = ["google-auth-oauthlib>=1.2.0"]
+pdf = ["pdfplumber>=0.11.6"]
 
 [project.scripts]
 financial-statement-gmail = "financial_statement_gmail.__main__:main"

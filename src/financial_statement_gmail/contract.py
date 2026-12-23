@@ -76,7 +76,11 @@ def validate_candidate(candidate: dict[str, Any]) -> None:
         "items",
         "limitations",
     }
-    if not required <= candidate.keys() <= required | {"commerce", "delivery"}:
+    if (
+        not required
+        <= candidate.keys()
+        <= required | {"commerce", "delivery", "pharmacy"}
+    ):
         raise ValueError("invalid evidence fields")
     for field in ("evidence_id", "provider", "source_reference", "extractor_version"):
         text(candidate[field], field)
@@ -103,6 +107,36 @@ def validate_candidate(candidate: dict[str, Any]) -> None:
         if item["total"] is not None:
             amount(item["total"])
     validate_limitations(candidate["limitations"])
+    if "pharmacy" in candidate:
+        from .pharmacy import reconcile as reconcile_invoice
+
+        invoice = candidate["pharmacy"]
+        if (
+            invoice.keys()
+            != {
+                "coupon",
+                "payment_method",
+                "lines",
+                "invoice_adjustments",
+                "identity_state",
+                "reconciliation",
+            }
+            or invoice["identity_state"] != "unresolved"
+        ):
+            raise ValueError("invalid invoice evidence")
+        if invoice["invoice_adjustments"].keys() != {"promotion", "coverage"}:
+            raise ValueError("invalid invoice adjustments")
+        for line in invoice["lines"]:
+            if line.keys() != {"quantity", "retail", "promotion", "charged"}:
+                raise ValueError("invalid invoice line")
+            for value in line.values():
+                if value is not None:
+                    amount(value)
+        for value in invoice["invoice_adjustments"].values():
+            if value is not None:
+                amount(value)
+        if invoice["reconciliation"] != reconcile_invoice(invoice, candidate["total"]):
+            raise ValueError("invalid invoice reconciliation")
     if "delivery" in candidate:
         from .delivery import KINDS, reconcile
 
