@@ -250,12 +250,12 @@ def retrieve(
                             raise
                         limitations.add(str(exc))
                         continue
+                    used += len(data)
                     if mime == "application/octet-stream" and not data.startswith(
                         b"%PDF-"
                     ):
                         limitations.add("unsupported_attachment")
                         continue
-                    used += len(data)
                     part_id = str(part.get("partId", ""))
                     ref = digest([message_id, part_id])
                     if ref in content:

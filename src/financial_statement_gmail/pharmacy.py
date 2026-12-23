@@ -1,6 +1,7 @@
 """Minimal itemized pharmacy evidence from bounded PDF attachments."""
 
 import io
+import logging
 import re
 from datetime import date, datetime
 from decimal import Decimal
@@ -65,11 +66,19 @@ def extract_pharmacy(
         try:
             import pdfplumber
 
-            with pdfplumber.open(io.BytesIO(data)) as pdf:
-                if len(pdf.pages) > 20:
-                    limitations.add("page_limit")
-                else:
-                    source = "\n".join(page.extract_text() or "" for page in pdf.pages)
+            # Parser diagnostics can contain source text. Keep the parse silent.
+            previous_disable = logging.root.manager.disable
+            logging.disable(logging.CRITICAL)
+            try:
+                with pdfplumber.open(io.BytesIO(data)) as pdf:
+                    if len(pdf.pages) > 20:
+                        limitations.add("page_limit")
+                    else:
+                        source = "\n".join(
+                            page.extract_text() or "" for page in pdf.pages
+                        )
+            finally:
+                logging.disable(previous_disable)
         except ImportError:
             limitations.add("pdf_provider_unavailable")
         except Exception:

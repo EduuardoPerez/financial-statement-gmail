@@ -345,12 +345,16 @@ def normalize_retrieval(
     limitations = set(artifact["limitations"])
     for message in artifact["messages"]:
         for part in message["parts"]:
-            candidate = extractor(
-                part,
-                content[part["part_ref"]],
-                provider=request["provider"],
-                retrieved_at=retrieved_at,
-            )
+            try:
+                candidate = extractor(
+                    part,
+                    content[part["part_ref"]],
+                    provider=request["provider"],
+                    retrieved_at=retrieved_at,
+                )
+            except ValueError, TypeError, KeyError, AttributeError, RecursionError:
+                limitations.add("invalid_receipt_part")
+                continue
             if candidate is not None:
                 if request["provider"] == "farmacity":
                     difference = compare_statement(candidate, request)
@@ -362,6 +366,9 @@ def normalize_retrieval(
                         candidate["limitations"].append("statement_amount_discrepancy")
                 candidates.append(candidate)
                 limitations.update(candidate["limitations"])
+    if artifact["status"] == "unavailable":
+        candidates = []
+        limitations.add("retrieval_unavailable")
     if artifact["status"] == "partial" and not limitations:
         limitations.add("incomplete_retrieval")
     if artifact["messages"] and not candidates:
