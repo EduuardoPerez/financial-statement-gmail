@@ -46,9 +46,7 @@ Status values:
 
 Neither candidate availability nor no-match establishes transaction identity.
 Use the consumer validator to verify response shape and request digest before
-using evidence. A stale artifact is rejected. Future MAIL-02 through MAIL-09
-implement read-only authorization, retrieval, extraction, cache and real-provider
-verification. This component has no mailbox credentials or write behavior.
+using evidence. A stale artifact is rejected. MAIL-02 provides optional read-only authorization. Subsequent cards implement retrieval, extraction, cache and real-provider verification. Core lookup remains offline without a configured provider.
 
 ## Workspace
 
@@ -56,3 +54,47 @@ Clone this standalone package next to the processor, synchronizer and
 orchestrator under the reconciliation workspace. It uses independent packaging
 and tests; the core pipeline can run without installing it. The parent workspace
 will register discovery/setup only after the repository has been provisioned.
+
+## Optional Gmail authorization
+
+Use a dedicated Google Cloud desktop OAuth client, enable Gmail API, configure
+the consent screen and add the intended test account if required. Request
+only the Gmail read-only scope. See [Google's desktop setup](https://developers.google.com/workspace/gmail/api/quickstart/python)
+and [Gmail scope reference](https://developers.google.com/workspace/gmail/api/auth/scopes).
+Gmail read-only is a restricted scope; consent and provider verification
+requirements depend on the Google Cloud configuration and intended audience.
+
+Install the optional provider explicitly:
+
+```sh
+uv sync --locked --all-groups --extra gmail --no-editable
+mkdir -p ~/.config/financial-statement-gmail
+chmod 700 ~/.config/financial-statement-gmail
+```
+
+Save the dedicated downloaded desktop client JSON as
+`~/.config/financial-statement-gmail/credentials.json` with mode 600.
+Use a different OAuth client from Sheets; never copy Sheets tokens into this
+directory. The interactive consent command opens the local browser only
+when invoked explicitly:
+
+```sh
+uv run --locked --no-sync financial-statement-gmail --authorize --consent
+```
+
+The token is written atomically with mode 600. The CLI prints only an
+authorization status and never the token. Use `--authorize` without
+`--consent` to refresh or reuse an existing token without opening a browser.
+The default receipt lookup remains credential-free. A private opt-in smoke
+check requests the Gmail profile endpoint and discards the response body:
+
+```sh
+uv run --locked --no-sync financial-statement-gmail --authorize --smoke
+```
+
+A missing, denied, expired, revoked, unavailable or scope-mismatched credential
+does not authorize receipt retrieval. Revoke the dedicated client in your
+[Google Account connections](https://myaccount.google.com/connections), then
+remove its saved token locally when no longer needed. No mailbox access is
+required by the automated tests. Do not run the real consent/smoke commands
+in CI.

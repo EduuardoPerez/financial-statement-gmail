@@ -11,6 +11,9 @@ license = {file = "LICENSE"}
 requires-python = ">=3.15"
 dependencies = []
 
+[project.optional-dependencies]
+gmail = ["google-auth-oauthlib>=1.2.0"]
+
 [project.scripts]
 financial-statement-gmail = "financial_statement_gmail.__main__:main"
 
