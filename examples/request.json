@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "start": "2026-01-01",
+  "end": "2026-01-31",
+  "merchant_aliases": ["Example Shop"],
+  "references": ["synthetic-order"],
+  "amount": "12.30",
+  "currency": "ARS",
+  "provider": "synthetic"
+}

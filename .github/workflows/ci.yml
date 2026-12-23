@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+      - run: uv sync --locked --all-groups --no-editable
+      - run: uv run --locked --no-sync pytest -q
+      - run: uv run --locked --no-sync ruff check src tests
+      - run: uv run --locked --no-sync ruff format --check src tests
+      - run: uv run --locked --no-sync mypy src
+      - run: uv run --locked --no-sync financial-statement-gmail examples/request.json
