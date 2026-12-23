@@ -171,3 +171,28 @@ copy with integrity checking; opening that copy supports offline recovery.
 Deletion requires explicitly selected expired reference/digest/version keys,
 invalidates corresponding cursors, and never removes unexpired evidence.
 Keep backups, caches and normalized receipt data outside Git.
+
+## Marketplace and wallet receipt normalization
+
+For a targeted request with provider `mercado_libre` or `mercado_pago`,
+the explicit retrieval mode can normalize transient text/HTML parts:
+
+```sh
+uv run --locked --no-sync financial-statement-gmail private-request.json --retrieve --normalize
+```
+
+The versioned receipt candidate retains its original part reference and digest.
+The optional commerce extension contains separate order, payment and refund
+records, exact identifiers, product totals (null when unknown), vendors,
+shipments, funding sources, and separate fulfillment and payment statuses.
+JSON-LD and explicit hidden reference attributes are parsed as data; simple
+Spanish receipt labels provide partial evidence. Supported layouts are synthetic
+contract examples; actual provider templates require private verification.
+Unrecognized or conflicting evidence remains partial or unresolved.
+
+Payment notices with the same exact provider operation ID and record kind are
+grouped in payment_notice_groups, retaining the individual evidence references.
+Different orders sharing a total remain distinct. Conflicting notices are
+explicitly flagged. Consumers must review evidence groups before deriving any
+economic identity or budget allocation; no totals are summed across notices.
+Legacy candidates without the optional extension remain compatible.
