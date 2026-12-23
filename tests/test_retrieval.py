@@ -178,6 +178,7 @@ class Session:
 
 
 def test_retry_and_access_denied():
+    pytest.importorskip("google.auth")
     session = Session([429, 503, 200])
     pauses = []
     assert GoogleGateway(session, pauses.append).get("", {}) == {}
