@@ -136,3 +136,38 @@ search. Do not send private request/response files to Git or shared logs.
 Google API references: [search and filtering](https://developers.google.com/workspace/gmail/api/guides/filtering),
 [message resource](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages),
 and [attachment retrieval](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages.attachments/get).
+
+## Private incremental receipt cache
+
+The Gmail-owned SQLite cache is optional and accessed through
+`financial_statement_gmail.cache.ReceiptCache`. Create a private directory
+(mode 700) and use a new database inside it (mode 600). The caller supplies
+an opaque, independently verified account scope, provider request, extractor
+version, aware retrieval time and explicitly chosen retention in days.
+The refresh interface takes a targeted retrieval callable (for example
+`retrieve_authorized`) and a deterministic part extractor. The extractor
+returns a validated normalized candidate or null. Raw part bytes are never
+stored. The upcoming provider-specific extraction cards reuse this interface.
+
+The durable cursor binds the account, provider, query parameters and extractor
+version. A successful refresh of a compatible period overlaps the last
+two days; identical part reference, digest and extractor version reuse the
+existing extraction. Changed content or extractor version is stored separately
+and marks prior evidence stale. Invalid, expired or incompatible cursors fall
+back to the original bounded request. Use full_refresh=True to recheck older
+changes within that period. Partial and unavailable results never advance the
+cursor. Database updates and cursor publication are one transaction; an
+interrupted extraction rolls back and can be retried. External retrieval is
+read-only. An inventory is available offline and identifies expired and
+version-stale entries.
+
+The inventory is evidence history, not proof that a receipt still exists in
+the mailbox. The cursor is a local search coverage marker, not Gmail's global
+history cursor. A complete no-match refresh does not erase prior evidence.
+Only the owner may choose retention; no automatic purge is performed.
+Before removing expired evidence, check dependent decision references and
+retain an authorized backup. The backup method produces a new private SQLite
+copy with integrity checking; opening that copy supports offline recovery.
+Deletion requires explicitly selected expired reference/digest/version keys,
+invalidates corresponding cursors, and never removes unexpired evidence.
+Keep backups, caches and normalized receipt data outside Git.
