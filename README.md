@@ -98,3 +98,41 @@ does not authorize receipt retrieval. Revoke the dedicated client in your
 remove its saved token locally when no longer needed. No mailbox access is
 required by the automated tests. Do not run the real consent/smoke commands
 in CI.
+
+## Targeted Gmail retrieval
+
+For the private opt-in retrieval mode, add an IANA time zone such as
+`"timezone": "America/Argentina/Buenos_Aires"` to a version 1.0 request.
+The inclusive local dates become epoch-second bounds and returned message
+timestamps are checked independently. The period is limited to 31 days.
+Merchant aliases and references are quoted search anchors; an explicit
+provider other than Gmail adds a further term. Optional
+`"require_amount_text": true` also searches decimal-point and decimal-comma
+amount variants. Amount text is not identity evidence.
+
+```sh
+uv run --locked --no-sync financial-statement-gmail private-request.json --retrieve
+```
+
+This explicit mode uses the previously authorized Gmail client. It calls only
+GET operations, paginates bounded search results, and returns a private
+`retrieved_receipts` artifact containing request digest, status, limitations,
+message references and timestamps, part references, MIME type, byte size and
+content digests. Multiple messages remain independent candidates. The CLI
+discards the part bytes; the Python retrieval interface returns them transiently
+in memory for the future provider-specific extractors. The artifact is distinct
+from the normalized `receipt_candidates` contract and must not be used as a
+confirmed receipt or budget classification.
+
+Default limits are five pages, 50 distinct messages, 100 MIME parts, 2 MB per
+supported part and 10 MB total part data. Only plain text, HTML and PDF bytes
+are returned; unsupported attachments, malformed data, access loss, quota or
+truncated searches have explicit limitations. HTTP bodies are capped, transient
+errors have at most three attempts, and message content is untrusted data.
+No HTML is rendered, links followed, or message instructions executed. A
+complete search with no matches is distinct from an incomplete or unavailable
+search. Do not send private request/response files to Git or shared logs.
+
+Google API references: [search and filtering](https://developers.google.com/workspace/gmail/api/guides/filtering),
+[message resource](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages),
+and [attachment retrieval](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages.attachments/get).
