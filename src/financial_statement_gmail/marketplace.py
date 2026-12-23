@@ -329,11 +329,19 @@ def normalize_retrieval(
         or artifact.get("schema_version") != "1.0"
     ):
         raise ValueError("retrieval artifact does not match request")
+    from .delivery import PROVIDERS as DELIVERY_PROVIDERS
+    from .delivery import extract_delivery
+
+    extractor = (
+        extract_delivery
+        if request["provider"] in DELIVERY_PROVIDERS
+        else extract_marketplace
+    )
     candidates = []
     limitations = set(artifact["limitations"])
     for message in artifact["messages"]:
         for part in message["parts"]:
-            candidate = extract_marketplace(
+            candidate = extractor(
                 part,
                 content[part["part_ref"]],
                 provider=request["provider"],
@@ -342,6 +350,8 @@ def normalize_retrieval(
             if candidate is not None:
                 candidates.append(candidate)
                 limitations.update(candidate["limitations"])
+    if artifact["status"] == "partial" and not limitations:
+        limitations.add("incomplete_retrieval")
     if artifact["messages"] and not candidates:
         limitations.add("no_supported_receipt_layout")
     groups = group_payment_notices(candidates)

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .auth import authorize
 from .contract import SyntheticProvider, lookup
+from .delivery import PROVIDERS as DELIVERY_PROVIDERS
 from .marketplace import PROVIDERS, normalize_retrieval
 from .retrieval import retrieve_authorized
 
@@ -32,7 +33,9 @@ def main() -> None:
     if args.consent or args.smoke or args.request is None:
         parser.error("provide a request or explicitly select --authorize")
     request = json.loads(args.request.read_text())
-    if args.normalize and (not args.retrieve or request["provider"] not in PROVIDERS):
+    if args.normalize and (
+        not args.retrieve or request["provider"] not in PROVIDERS | DELIVERY_PROVIDERS
+    ):
         parser.error("normalization requires retrieval and a supported provider")
     if args.retrieve:
         if args.synthetic_response:

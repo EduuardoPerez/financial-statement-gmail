@@ -196,3 +196,17 @@ Different orders sharing a total remain distinct. Conflicting notices are
 explicitly flagged. Consumers must review evidence groups before deriving any
 economic identity or budget allocation; no totals are summed across notices.
 Legacy candidates without the optional extension remain compatible.
+
+## Delivery evidence
+
+The same explicit retrieval and normalization command supports provider
+`rappi` or `pedidosya`. Synthetic structured HTML order fixtures cover
+products, quantities, substituted products, discounts, shipping, service and
+tips. The optional delivery extension preserves the exact order reference,
+delivery timestamp, individual lines and whether each line belongs to the
+receipt total. Separate tips are retained outside the included item lines.
+The decimal reconciliation reports balanced, discrepancy or incomplete
+without rounding away a difference. Unknown components remain visible.
+Duplicate notifications retain independent evidence IDs and the same order
+reference; identical totals never establish identity. No budget category
+is assigned. Actual provider layouts still require private verification.
