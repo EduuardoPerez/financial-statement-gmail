@@ -76,7 +76,7 @@ def validate_candidate(candidate: dict[str, Any]) -> None:
         "items",
         "limitations",
     }
-    if not required <= candidate.keys() <= required | {"commerce"}:
+    if not required <= candidate.keys() <= required | {"commerce", "delivery"}:
         raise ValueError("invalid evidence fields")
     for field in ("evidence_id", "provider", "source_reference", "extractor_version"):
         text(candidate[field], field)
@@ -103,6 +103,51 @@ def validate_candidate(candidate: dict[str, Any]) -> None:
         if item["total"] is not None:
             amount(item["total"])
     validate_limitations(candidate["limitations"])
+    if "delivery" in candidate:
+        from .delivery import KINDS, reconcile
+
+        delivery = candidate["delivery"]
+        if (
+            delivery.keys()
+            != {
+                "order_id",
+                "delivery_timestamp",
+                "lines",
+                "reconciliation",
+                "identity_state",
+            }
+            or delivery["identity_state"] != "unresolved"
+        ):
+            raise ValueError("invalid delivery evidence")
+        for field in ("order_id", "delivery_timestamp"):
+            if delivery[field] is not None:
+                text(delivery[field], field)
+        for line in delivery["lines"]:
+            if (
+                line.keys()
+                != {
+                    "kind",
+                    "description",
+                    "quantity",
+                    "substitution",
+                    "total",
+                    "included",
+                }
+                or line["kind"] not in KINDS
+            ):
+                raise ValueError("invalid delivery component")
+            text(line["description"], "description")
+            if line["substitution"] is not None:
+                text(line["substitution"], "substitution")
+            if line["included"] is not None and type(line["included"]) is not bool:
+                raise ValueError("invalid inclusion state")
+            for field in ("quantity", "total"):
+                if line[field] is not None:
+                    amount(line[field])
+        if delivery["reconciliation"] != reconcile(
+            delivery["lines"], candidate["total"]
+        ):
+            raise ValueError("invalid delivery reconciliation")
     if "commerce" in candidate:
         validate_commerce(candidate["commerce"])
 
