@@ -76,7 +76,7 @@ def validate_candidate(candidate: dict[str, Any]) -> None:
         "items",
         "limitations",
     }
-    if candidate.keys() != required:
+    if not required <= candidate.keys() <= required | {"commerce"}:
         raise ValueError("invalid evidence fields")
     for field in ("evidence_id", "provider", "source_reference", "extractor_version"):
         text(candidate[field], field)
@@ -103,6 +103,66 @@ def validate_candidate(candidate: dict[str, Any]) -> None:
         if item["total"] is not None:
             amount(item["total"])
     validate_limitations(candidate["limitations"])
+    if "commerce" in candidate:
+        validate_commerce(candidate["commerce"])
+
+
+def validate_commerce(commerce: dict[str, Any]) -> None:
+    if (
+        commerce.keys() != {"records", "identity_state"}
+        or commerce["identity_state"] != "unresolved"
+    ):
+        raise ValueError("invalid commercial evidence")
+    if not isinstance(commerce["records"], list) or not commerce["records"]:
+        raise ValueError("missing commercial records")
+    for record in commerce["records"]:
+        if record.keys() != {
+            "kind",
+            "order_id",
+            "operation_id",
+            "merchant",
+            "date",
+            "currency",
+            "total",
+            "fulfillment_status",
+            "payment_status",
+            "products",
+            "shipments",
+            "funding",
+        } or record["kind"] not in {"order", "payment", "refund", "unknown"}:
+            raise ValueError("invalid commercial record")
+        for field in (
+            "order_id",
+            "operation_id",
+            "merchant",
+            "date",
+            "currency",
+            "fulfillment_status",
+            "payment_status",
+        ):
+            if record[field] is not None:
+                text(record[field], field)
+        if record["total"] is not None:
+            amount(record["total"])
+        for product in record["products"]:
+            if product.keys() != {"description", "total", "vendor", "shipment_id"}:
+                raise ValueError("invalid commercial product")
+            text(product["description"], "description")
+            if product["total"] is not None:
+                amount(product["total"])
+            for field in ("vendor", "shipment_id"):
+                if product[field] is not None:
+                    text(product[field], field)
+        for shipment in record["shipments"]:
+            text(shipment, "shipment")
+        for source in record["funding"]:
+            if source.keys() != {"instrument", "amount", "currency"}:
+                raise ValueError("invalid funding source")
+            for field in ("instrument", "currency"):
+                if source[field] is not None:
+                    text(source[field], field)
+            if source["amount"] is not None:
+                amount(source["amount"])
 
 
 def validate_limitations(values: Any) -> None:
@@ -113,7 +173,8 @@ def validate_limitations(values: Any) -> None:
 
 
 def validate_response(result: dict[str, Any]) -> None:
-    if result.keys() != {"status", "candidates", "limitations"}:
+    required = {"status", "candidates", "limitations"}
+    if not required <= result.keys() <= required | {"payment_notice_groups"}:
         raise ValueError("invalid response fields")
     status = result["status"]
     if status not in {"available", "unavailable", "partial", "conflicting", "no_match"}:
@@ -135,6 +196,11 @@ def validate_response(result: dict[str, Any]) -> None:
         validate_candidate(candidate)
     if len({candidate["evidence_id"] for candidate in candidates}) != len(candidates):
         raise ValueError("duplicate evidence identity")
+    if "payment_notice_groups" in result:
+        from .marketplace import group_payment_notices
+
+        if result["payment_notice_groups"] != group_payment_notices(candidates):
+            raise ValueError("payment notice group mismatch")
 
 
 def lookup(request: dict[str, Any], provider: Provider | None = None) -> dict[str, Any]:

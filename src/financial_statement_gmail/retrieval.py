@@ -141,7 +141,11 @@ def search_query(request: dict[str, Any]) -> tuple[str, int, int]:
     # Search anchors are mandatory; amounts are alternative evidence, not identity.
     query = f"after:{first - 1} before:{last} {{{anchors}}}"
     if request["provider"] != "gmail":
-        query += " " + _phrase(request["provider"])
+        query += " " + _phrase(
+            {"mercado_libre": "Mercado Libre", "mercado_pago": "Mercado Pago"}.get(
+                request["provider"], request["provider"]
+            )
+        )
     if request.get("require_amount_text", False):
         query += f" {{{figures}}}"
     return query, first * 1000, last * 1000
