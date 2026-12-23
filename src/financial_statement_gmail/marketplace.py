@@ -337,6 +337,10 @@ def normalize_retrieval(
         if request["provider"] in DELIVERY_PROVIDERS
         else extract_marketplace
     )
+    from .pharmacy import compare_statement, extract_pharmacy
+
+    if request["provider"] == "farmacity":
+        extractor = extract_pharmacy
     candidates = []
     limitations = set(artifact["limitations"])
     for message in artifact["messages"]:
@@ -348,6 +352,14 @@ def normalize_retrieval(
                 retrieved_at=retrieved_at,
             )
             if candidate is not None:
+                if request["provider"] == "farmacity":
+                    difference = compare_statement(candidate, request)
+                    if difference is None:
+                        candidate["limitations"].append(
+                            "statement_comparison_unavailable"
+                        )
+                    elif amount(difference) != 0:
+                        candidate["limitations"].append("statement_amount_discrepancy")
                 candidates.append(candidate)
                 limitations.update(candidate["limitations"])
     if artifact["status"] == "partial" and not limitations:

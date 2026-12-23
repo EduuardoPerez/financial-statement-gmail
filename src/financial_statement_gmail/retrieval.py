@@ -227,7 +227,10 @@ def retrieve(
                         raise RetrievalError("part_limit")
                     stack.extend(reversed(part.get("parts", [])))
                     mime = part.get("mimeType")
-                    if mime not in ALLOWED_TYPES:
+                    if mime not in ALLOWED_TYPES and not (
+                        mime == "application/octet-stream"
+                        and request["provider"] == "farmacity"
+                    ):
                         if part.get("filename"):
                             limitations.add("unsupported_attachment")
                         continue
@@ -246,6 +249,11 @@ def retrieve(
                         }:
                             raise
                         limitations.add(str(exc))
+                        continue
+                    if mime == "application/octet-stream" and not data.startswith(
+                        b"%PDF-"
+                    ):
+                        limitations.add("unsupported_attachment")
                         continue
                     used += len(data)
                     part_id = str(part.get("partId", ""))

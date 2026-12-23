@@ -34,7 +34,8 @@ def main() -> None:
         parser.error("provide a request or explicitly select --authorize")
     request = json.loads(args.request.read_text())
     if args.normalize and (
-        not args.retrieve or request["provider"] not in PROVIDERS | DELIVERY_PROVIDERS
+        not args.retrieve
+        or request["provider"] not in PROVIDERS | DELIVERY_PROVIDERS | {"farmacity"}
     ):
         parser.error("normalization requires retrieval and a supported provider")
     if args.retrieve:

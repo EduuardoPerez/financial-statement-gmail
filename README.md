@@ -210,3 +210,24 @@ without rounding away a difference. Unknown components remain visible.
 Duplicate notifications retain independent evidence IDs and the same order
 reference; identical totals never establish identity. No budget category
 is assigned. Actual provider layouts still require private verification.
+
+## Pharmacy invoice evidence
+
+For provider `farmacity`, install the optional PDF extractor alongside Gmail:
+
+```sh
+uv sync --locked --all-groups --extra gmail --extra pdf --no-editable
+uv run --locked --no-sync financial-statement-gmail private-request.json --retrieve --normalize
+```
+
+The PDF adapter reads bounded attachments in memory using pdfplumber.
+Synthetic text invoices exercise date, coupon, coarse payment instrument,
+quantity, retail and charged line totals, line promotions, invoice-level
+discount and coverage. PDF content with generic MIME is accepted only after
+checking the PDF signature. Unreadable, missing or unsupported data remains
+partial. Line descriptions are replaced with ordinal labels to minimize
+sensitive retained information. Invoice reconciliation subtracts only
+invoice-level adjustments from already discounted line totals and retains
+the exact source precision and discrepancy. Comparing the requested statement
+amount flags differences without rewriting the invoice. Actual provider layouts
+require private verification; scanned and unsupported layouts remain unresolved.
